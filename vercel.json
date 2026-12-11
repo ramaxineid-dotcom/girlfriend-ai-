@@ -2,7 +2,7 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/dashboard", "destination": "/index.html" },
+    { "source": "/index", "destination": "/index.html" },
     { "source": "/chat", "destination": "/chat.html" },
     { "source": "/riwayat", "destination": "/riwayat.html" },
     { "source": "/album", "destination": "/album.html" },
