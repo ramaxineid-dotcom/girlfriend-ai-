@@ -15,10 +15,23 @@ export function requireUser(callback, {redirect=true}={}) {
   });
 }
 
-export const avatarsReady = get(ref(db, "settings/avatars")).then(snap => {
-  const a = snap.val() || {};
-  for (const [id, url] of Object.entries(a)) {
-    if (typeof url === "string" && /^https:\/\//.test(url) && window.APP_CONFIG.models[id]) window.APP_CONFIG.models[id].avatar = url;
+for (const m of Object.values(window.APP_CONFIG.models)) m.online = true;
+export const modelsReady = Promise.all([get(ref(db, "settings/avatars")), get(ref(db, "settings/models"))]).then(([a, m]) => {
+  const M = window.APP_CONFIG.models;
+  for (const [id, u] of Object.entries(a.val() || {})) if (M[id] && /^https:\/\//.test(u)) M[id].avatar = u;
+  for (const [id, d] of Object.entries(m.val() || {})) {
+    if (!d) continue;
+    if (d.deleted) { delete M[id]; continue; }
+    M[id] = { ...(M[id] || {}), ...d, id, online: d.online !== false };
   }
-  document.querySelectorAll("img[data-avatar]").forEach(img => { const m = window.APP_CONFIG.models[img.dataset.avatar]; if (m) img.src = m.avatar; });
-}).catch(() => {});
+  document.querySelectorAll("img[data-avatar]").forEach(img => { const x = M[img.dataset.avatar]; if (x) img.src = x.avatar; });
+  return M;
+}).catch(() => window.APP_CONFIG.models);
+export const avatarsReady = modelsReady;
+export const modelList = () => Object.values(window.APP_CONFIG.models).sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+export function fillModelSelect(sel) {
+  const cur = sel.value; sel.innerHTML = "";
+  modelList().forEach(m => { const o = document.createElement("option"); o.value = m.id; o.textContent = m.name; sel.append(o); });
+  if ([...sel.options].some(o => o.value === cur)) sel.value = cur;
+  sel.dispatchEvent(new Event("change"));
+}
